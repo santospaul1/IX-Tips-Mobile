@@ -29,7 +29,29 @@ class _PredictionsScreenState extends State<PredictionsScreen> {
 
   Future<void> _initDate() async {
     _date = await LocalStorage.getSelectedDate();
+    try {
+      final check = await _service.fetchPredictions(date: _date, pageSize: 1);
+      if ((check['total'] as int) == 0) {
+        final nearest = await _findNearestDateWithPredictions();
+        if (nearest != null) {
+          _date = nearest;
+          LocalStorage.setSelectedDate(_date);
+        }
+      }
+    } catch (_) {}
     _load();
+  }
+
+  Future<String?> _findNearestDateWithPredictions() async {
+    final today = DateTime.now();
+    for (final offset in [1, -1, 2, -2, 3, -3]) {
+      final candidate = today.add(Duration(days: offset)).toIso8601String().substring(0, 10);
+      try {
+        final result = await _service.fetchPredictions(date: candidate, pageSize: 1);
+        if ((result['total'] as int) > 0) return candidate;
+      } catch (_) {}
+    }
+    return null;
   }
 
   Future<void> _load() async {

@@ -26,7 +26,7 @@ class LocalStorage {
 
   static Future<bool> isDarkMode() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool(_themeKey) ?? false;
+    return prefs.getBool(_themeKey) ?? true;
   }
 
   static Future<void> setDarkMode(bool value) async {

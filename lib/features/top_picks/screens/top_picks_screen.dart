@@ -217,6 +217,24 @@ class _TopPicksScreenState extends State<TopPicksScreen> {
                 ],
               ],
             ),
+            if (pick['actual_score'] != null) ...[
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Text('FT: ',
+                      style: TextStyle(
+                          fontSize: 11,
+                          color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5))),
+                  Text(
+                    pick['actual_score'],
+                    style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: accentColor ?? AppColors.blue),
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
       ),
