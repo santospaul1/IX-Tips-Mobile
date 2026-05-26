@@ -17,6 +17,7 @@ class _AnytimeScorerScreenState extends State<AnytimeScorerScreen> {
   final _api = ApiClient();
   List _matches = [];
   bool _loading = true;
+  String? _error;
   String _date = '';
 
   @override
@@ -31,15 +32,15 @@ class _AnytimeScorerScreenState extends State<AnytimeScorerScreen> {
   }
 
   Future<void> _load() async {
-    setState(() => _loading = true);
+    setState(() { _loading = true; _error = null; });
     try {
       final res = await _api.get(Endpoints.anytimeScorer, params: {'date': _date});
       setState(() {
         _matches = res.data['matches'] ?? [];
         _loading = false;
       });
-    } catch (_) {
-      setState(() => _loading = false);
+    } catch (e) {
+      setState(() { _loading = false; _error = e.toString(); });
     }
   }
 
@@ -61,21 +62,41 @@ class _AnytimeScorerScreenState extends State<AnytimeScorerScreen> {
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : _matches.isEmpty
-              ? const Center(child: Text('No scorer predictions for this date.'))
-              : RefreshIndicator(
-                  onRefresh: _load,
-                  child: ListView.builder(
-                    padding: const EdgeInsets.all(12),
-                    itemCount: _matches.length,
-                    itemBuilder: (_, i) => _buildMatchCard(_matches[i]),
+          : _error != null
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.wifi_off, size: 48, color: Colors.red),
+                        const SizedBox(height: 12),
+                        Text(_error!, textAlign: TextAlign.center,
+                            style: const TextStyle(fontSize: 12)),
+                        const SizedBox(height: 16),
+                        ElevatedButton(onPressed: _load, child: const Text('Retry')),
+                      ],
+                    ),
                   ),
-                ),
+                )
+              : _matches.isEmpty
+                  ? const Center(child: Text('No scorer predictions for this date.'))
+                  : RefreshIndicator(
+                      onRefresh: _load,
+                      child: ListView.builder(
+                        padding: const EdgeInsets.all(12),
+                        itemCount: _matches.length,
+                        itemBuilder: (_, i) => _buildMatchCard(_matches[i]),
+                      ),
+                    ),
     );
   }
 
   Widget _buildMatchCard(Map match) {
-    final scorers = List.from(match['scorers'] ?? []);
+    final topPick = match['top_pick'] as Map?;
+    final alternates = List<Map>.from(match['alternates'] ?? []);
+    final actualScore = match['actual_score'] as String?;
+
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       child: Padding(
@@ -83,6 +104,7 @@ class _AnytimeScorerScreenState extends State<AnytimeScorerScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Match header
             Row(children: [
               TeamLogo(url: match['home_logo'], size: 22),
               const SizedBox(width: 6),
@@ -96,13 +118,41 @@ class _AnytimeScorerScreenState extends State<AnytimeScorerScreen> {
               TeamLogo(url: match['away_logo'], size: 22),
             ]),
             const SizedBox(height: 4),
-            Text(
-              '${match['match_time'] ?? ''} · ${match['competition'] ?? ''}',
-              style: const TextStyle(fontSize: 11, color: AppColors.blue, fontWeight: FontWeight.w600),
-            ),
-            if (scorers.isNotEmpty) ...[
+            Row(children: [
+              Text(
+                '${match['match_time'] ?? ''} · ${match['competition'] ?? ''}',
+                style: const TextStyle(
+                    fontSize: 11, color: AppColors.blue, fontWeight: FontWeight.w600),
+              ),
+              if (actualScore != null) ...[
+                const Spacer(),
+                Text('FT $actualScore',
+                    style: const TextStyle(
+                        fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.green)),
+              ],
+            ]),
+            if (topPick != null) ...[
               const Divider(height: 16),
-              ...scorers.map((s) => _buildScorerRow(s)),
+              // Top pick label
+              const Text('Top Pick',
+                  style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.blue,
+                      letterSpacing: 0.5)),
+              const SizedBox(height: 6),
+              _buildPlayerRow(topPick, isTop: true),
+              if (alternates.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                const Text('Alternates',
+                    style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.lightTextSecondary,
+                        letterSpacing: 0.5)),
+                const SizedBox(height: 4),
+                ...alternates.map((p) => _buildPlayerRow(p, isTop: false)),
+              ],
             ],
           ],
         ),
@@ -110,40 +160,58 @@ class _AnytimeScorerScreenState extends State<AnytimeScorerScreen> {
     );
   }
 
-  Widget _buildScorerRow(Map scorer) {
-    final prob = (scorer['probability'] as num?)?.toDouble() ?? 0;
-    final correct = scorer['is_correct'];
+  Widget _buildPlayerRow(Map player, {required bool isTop}) {
+    final name = player['name'] as String? ?? '-';
+    final goals = player['goals'] as int? ?? 0;
+    final side = player['side'] as String? ?? '';
+    final didScore = player['did_score'] as bool?;
+
+    Color? statusColor;
+    IconData? statusIcon;
+    if (didScore == true) {
+      statusColor = AppColors.green;
+      statusIcon = Icons.check_circle;
+    } else if (didScore == false) {
+      statusColor = AppColors.red;
+      statusIcon = Icons.cancel;
+    }
+
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(children: [
+        // Side indicator dot
         Container(
-          width: 28,
-          height: 28,
+          width: 8,
+          height: 8,
           decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+            color: side == 'home' ? AppColors.blue : AppColors.green,
             shape: BoxShape.circle,
-          ),
-          child: Center(
-            child: Text(
-              scorer['shirt_number']?.toString() ?? '?',
-              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800),
-            ),
           ),
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: Text(scorer['name'] ?? '-',
-              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+          child: Text(
+            name,
+            style: TextStyle(
+              fontWeight: isTop ? FontWeight.w700 : FontWeight.w500,
+              fontSize: isTop ? 14 : 12,
+            ),
+          ),
         ),
-        Text('${prob.toStringAsFixed(0)}%',
-            style: const TextStyle(
-                fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.blue)),
-        if (correct == true) ...[
+        // Season goals
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          decoration: BoxDecoration(
+            color: AppColors.lightBlue,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Text('$goals G',
+              style: const TextStyle(
+                  color: AppColors.blue, fontSize: 11, fontWeight: FontWeight.w700)),
+        ),
+        if (statusIcon != null) ...[
           const SizedBox(width: 6),
-          const Icon(Icons.check_circle, size: 16, color: AppColors.green),
-        ] else if (correct == false) ...[
-          const SizedBox(width: 6),
-          const Icon(Icons.cancel, size: 16, color: AppColors.red),
+          Icon(statusIcon, color: statusColor, size: 16),
         ],
       ]),
     );
