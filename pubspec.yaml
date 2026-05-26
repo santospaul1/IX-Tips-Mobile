@@ -26,6 +26,8 @@ dependencies:
   flutter_svg: ^2.0.10+1
   # Charts for form/confidence
   fl_chart: ^0.69.0
+  # Open URLs in browser
+  url_launcher: ^6.3.0
 
 dev_dependencies:
   flutter_test:

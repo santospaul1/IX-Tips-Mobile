@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../predictions/services/predictions_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../main.dart';
@@ -65,6 +66,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   if (_summary != null) _buildStatsGrid(),
                   const SizedBox(height: 24),
                   _buildQuickNav(context),
+                  const SizedBox(height: 24),
+                  _buildSupportCard(),
+                  const SizedBox(height: 8),
                 ],
               ),
             ),
@@ -174,6 +178,58 @@ class _HomeScreenState extends State<HomeScreen> {
         title: Text(item.label, style: const TextStyle(fontWeight: FontWeight.w600)),
         trailing: const Icon(Icons.chevron_right, size: 18),
         onTap: () => Navigator.of(context).pushNamed(item.route),
+      ),
+    );
+  }
+
+  Widget _buildSupportCard() {
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [const Color(0xFFFFDD00), const Color(0xFFFFBF00)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => launchUrl(
+            Uri.parse('https://buymeacoffee.com/santos1252'),
+            mode: LaunchMode.externalApplication,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            child: Row(
+              children: [
+                const Text('☕', style: TextStyle(fontSize: 28)),
+                const SizedBox(width: 14),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Buy Me a Coffee',
+                          style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF1A1A1A))),
+                      SizedBox(height: 2),
+                      Text('Enjoying IX-Tips? Support the app!',
+                          style: TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF3A3A3A),
+                              fontWeight: FontWeight.w500)),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.open_in_new, size: 18, color: Color(0xFF1A1A1A)),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
