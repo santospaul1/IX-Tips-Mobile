@@ -5,6 +5,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/storage/local_storage.dart';
 import '../../../shared/widgets/date_picker_bar.dart';
 import '../../../shared/widgets/team_logo.dart';
+import '../../../shared/widgets/network_error.dart';
 
 class ComboScreen extends StatefulWidget {
   const ComboScreen({super.key});
@@ -17,6 +18,7 @@ class _ComboScreenState extends State<ComboScreen> {
   final _api = ApiClient();
   List _slips = [];
   bool _loading = true;
+  bool _error = false;
   String _date = '';
 
   @override
@@ -31,7 +33,7 @@ class _ComboScreenState extends State<ComboScreen> {
   }
 
   Future<void> _load() async {
-    setState(() => _loading = true);
+    setState(() { _loading = true; _error = false; });
     try {
       final res = await _api.get(Endpoints.combo, params: {'date': _date});
       setState(() {
@@ -39,7 +41,7 @@ class _ComboScreenState extends State<ComboScreen> {
         _loading = false;
       });
     } catch (_) {
-      setState(() => _loading = false);
+      setState(() { _loading = false; _error = true; });
     }
   }
 
@@ -61,7 +63,9 @@ class _ComboScreenState extends State<ComboScreen> {
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : _slips.isEmpty
+          : _error
+              ? NetworkError(onRetry: _load)
+              : _slips.isEmpty
               ? const Center(child: Text('No combo slips for this date.'))
               : RefreshIndicator(
                   onRefresh: _load,

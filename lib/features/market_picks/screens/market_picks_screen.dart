@@ -4,6 +4,7 @@ import '../../../core/api/endpoints.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/team_logo.dart';
 import '../../../shared/widgets/confidence_bar.dart';
+import '../../../shared/widgets/network_error.dart';
 
 class MarketPicksScreen extends StatefulWidget {
   const MarketPicksScreen({super.key});
@@ -19,6 +20,7 @@ class _MarketPicksScreenState extends State<MarketPicksScreen> {
   String _group = 'goals';
   String _scope = 'today';
   bool _loading = true;
+  bool _error = false;
 
   static const _scopes = [
     ('today', 'Today'), ('tomorrow', 'Tomorrow'), ('weekend', 'Weekend'), ('all', 'All'),
@@ -41,7 +43,7 @@ class _MarketPicksScreenState extends State<MarketPicksScreen> {
         _loading = false;
       });
     } catch (_) {
-      setState(() => _loading = false);
+      setState(() { _loading = false; _error = true; });
     }
   }
 
@@ -60,7 +62,9 @@ class _MarketPicksScreenState extends State<MarketPicksScreen> {
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : _picks.isEmpty
+          : _error
+              ? NetworkError(onRetry: _load)
+              : _picks.isEmpty
               ? const Center(child: Text('No market picks available.'))
               : RefreshIndicator(
                   onRefresh: _load,

@@ -4,6 +4,7 @@ import '../../../core/storage/local_storage.dart';
 import '../../../shared/widgets/date_picker_bar.dart';
 import '../../../shared/widgets/team_logo.dart';
 import '../../../shared/widgets/form_dots.dart';
+import '../../../shared/widgets/network_error.dart';
 import '../models/prediction_model.dart';
 import '../services/predictions_service.dart';
 
@@ -104,25 +105,7 @@ class _PredictionsScreenState extends State<PredictionsScreen> {
     );
   }
 
-  Widget _buildError() => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.wifi_off, size: 52, color: Colors.red),
-              const SizedBox(height: 12),
-              const Text('Failed to load predictions',
-                  style: TextStyle(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 8),
-              Text(_error ?? '', style: const TextStyle(fontSize: 11),
-                  textAlign: TextAlign.center),
-              const SizedBox(height: 16),
-              ElevatedButton(onPressed: _load, child: const Text('Retry')),
-            ],
-          ),
-        ),
-      );
+  Widget _buildError() => NetworkError(onRetry: _load);
 
   Widget _buildEmpty() => Center(
         child: Column(

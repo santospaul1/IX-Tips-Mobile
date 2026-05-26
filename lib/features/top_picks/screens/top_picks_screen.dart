@@ -6,6 +6,7 @@ import '../../../core/storage/local_storage.dart';
 import '../../../shared/widgets/date_picker_bar.dart';
 import '../../../shared/widgets/team_logo.dart';
 import '../../../shared/widgets/confidence_bar.dart';
+import '../../../shared/widgets/network_error.dart';
 
 class TopPicksScreen extends StatefulWidget {
   const TopPicksScreen({super.key});
@@ -19,6 +20,7 @@ class _TopPicksScreenState extends State<TopPicksScreen> {
   List _picks = [];
   Map<String, dynamic>? _stats;
   bool _loading = true;
+  bool _error = false;
   String _date = '';
   String _variant = '1';
 
@@ -38,7 +40,7 @@ class _TopPicksScreenState extends State<TopPicksScreen> {
   }
 
   Future<void> _load() async {
-    setState(() => _loading = true);
+    setState(() { _loading = true; _error = false; });
     try {
       final res = await _api.get(Endpoints.topPicks,
           params: {'date': _date, 'variant': _variant});
@@ -48,7 +50,7 @@ class _TopPicksScreenState extends State<TopPicksScreen> {
         _loading = false;
       });
     } catch (_) {
-      setState(() => _loading = false);
+      setState(() { _loading = false; _error = true; });
     }
   }
 
@@ -73,7 +75,9 @@ class _TopPicksScreenState extends State<TopPicksScreen> {
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
+          : _error
+              ? NetworkError(onRetry: _load)
+              : RefreshIndicator(
               onRefresh: _load,
               child: CustomScrollView(
                 slivers: [

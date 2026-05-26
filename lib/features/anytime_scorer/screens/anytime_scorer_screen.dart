@@ -5,6 +5,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/storage/local_storage.dart';
 import '../../../shared/widgets/date_picker_bar.dart';
 import '../../../shared/widgets/team_logo.dart';
+import '../../../shared/widgets/network_error.dart';
 
 class AnytimeScorerScreen extends StatefulWidget {
   const AnytimeScorerScreen({super.key});
@@ -17,7 +18,7 @@ class _AnytimeScorerScreenState extends State<AnytimeScorerScreen> {
   final _api = ApiClient();
   List _matches = [];
   bool _loading = true;
-  String? _error;
+  bool _error = false;
   String _date = '';
 
   @override
@@ -32,15 +33,15 @@ class _AnytimeScorerScreenState extends State<AnytimeScorerScreen> {
   }
 
   Future<void> _load() async {
-    setState(() { _loading = true; _error = null; });
+    setState(() { _loading = true; _error = false; });
     try {
       final res = await _api.get(Endpoints.anytimeScorer, params: {'date': _date});
       setState(() {
         _matches = res.data['matches'] ?? [];
         _loading = false;
       });
-    } catch (e) {
-      setState(() { _loading = false; _error = e.toString(); });
+    } catch (_) {
+      setState(() { _loading = false; _error = true; });
     }
   }
 
@@ -62,23 +63,8 @@ class _AnytimeScorerScreenState extends State<AnytimeScorerScreen> {
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : _error != null
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.wifi_off, size: 48, color: Colors.red),
-                        const SizedBox(height: 12),
-                        Text(_error!, textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 12)),
-                        const SizedBox(height: 16),
-                        ElevatedButton(onPressed: _load, child: const Text('Retry')),
-                      ],
-                    ),
-                  ),
-                )
+          : _error
+              ? NetworkError(onRetry: _load)
               : _matches.isEmpty
                   ? const Center(child: Text('No scorer predictions for this date.'))
                   : RefreshIndicator(

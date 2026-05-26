@@ -5,6 +5,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/storage/local_storage.dart';
 import '../../../shared/widgets/date_picker_bar.dart';
 import '../../../shared/widgets/team_logo.dart';
+import '../../../shared/widgets/network_error.dart';
 
 class WonSlipsScreen extends StatefulWidget {
   const WonSlipsScreen({super.key});
@@ -17,6 +18,7 @@ class _WonSlipsScreenState extends State<WonSlipsScreen> {
   final _api = ApiClient();
   List _picks = [];
   bool _loading = true;
+  bool _error = false;
   String _date = '';
 
   @override
@@ -39,7 +41,7 @@ class _WonSlipsScreenState extends State<WonSlipsScreen> {
         _loading = false;
       });
     } catch (_) {
-      setState(() => _loading = false);
+      setState(() { _loading = false; _error = true; });
     }
   }
 
@@ -61,7 +63,9 @@ class _WonSlipsScreenState extends State<WonSlipsScreen> {
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : _picks.isEmpty
+          : _error
+              ? NetworkError(onRetry: _load)
+              : _picks.isEmpty
               ? Center(
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     Icon(Icons.emoji_events,

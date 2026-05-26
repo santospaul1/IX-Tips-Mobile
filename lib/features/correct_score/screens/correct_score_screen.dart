@@ -5,6 +5,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/storage/local_storage.dart';
 import '../../../shared/widgets/date_picker_bar.dart';
 import '../../../shared/widgets/team_logo.dart';
+import '../../../shared/widgets/network_error.dart';
 
 class CorrectScoreScreen extends StatefulWidget {
   const CorrectScoreScreen({super.key});
@@ -18,6 +19,7 @@ class _CorrectScoreScreenState extends State<CorrectScoreScreen> {
   List _predictions = [];
   Map<String, dynamic>? _stats;
   bool _loading = true;
+  bool _error = false;
   String _date = '';
 
   @override
@@ -41,7 +43,7 @@ class _CorrectScoreScreenState extends State<CorrectScoreScreen> {
         _loading = false;
       });
     } catch (_) {
-      setState(() => _loading = false);
+      setState(() { _loading = false; _error = true; });
     }
   }
 
@@ -63,7 +65,9 @@ class _CorrectScoreScreenState extends State<CorrectScoreScreen> {
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
+          : _error
+              ? NetworkError(onRetry: _load)
+              : RefreshIndicator(
               onRefresh: _load,
               child: CustomScrollView(slivers: [
                 if (_stats != null && (_stats!['finished'] ?? 0) > 0)
