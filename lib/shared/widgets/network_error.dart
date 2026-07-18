@@ -24,7 +24,7 @@ class NetworkError extends StatelessWidget {
               'Check your connection and try again.',
               style: TextStyle(
                   fontSize: 13,
-                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.55)),
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.55)),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 24),
